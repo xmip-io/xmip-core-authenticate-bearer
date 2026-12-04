@@ -3,7 +3,7 @@ name = "xmip-core-authenticate-bearer"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-repository = "https://github.com/IlleNilsson/xmip-core-authenticate-bearer"
+repository = "https://github.com/xmip-io/xmip-core-authenticate-bearer"
 description = "Authenticate by bearer token: verifies an opaque token against a token store, hashed at rest, with its expiry. A xmip-core-authenticate technology."
 publish.workspace = true
 
