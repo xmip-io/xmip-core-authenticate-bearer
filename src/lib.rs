@@ -18,17 +18,25 @@
 //! (`authenticate::secret`), each under the name it was issued to. An
 //! expired token is refused saying so; an unknown one is refused without
 //! saying what the store holds.
+//!
+//! Outward, the same module presents a token to the far side
+//! ([`present::BearerPresenter`]; ADR-0019 clause 3, amendment 2026-12-04).
+
+pub mod present;
+
+pub use present::BearerPresenter;
 
 use authenticate::AuthenticateError;
 use authenticate::Authenticator;
 use authenticate::clock::Clock;
+use authenticate::mechanism;
 use authenticate::secret::SecretStore;
 use codec::digest::sha256;
 use context::Verified;
 use identify::Presented;
 use identify::authorization::bearer_short;
 use identify::evidence::{self, BEARER_TOKEN};
-use xcore::{Mechanism, mechanism};
+use xcore::Mechanism;
 
 /// Verifies a `bearer` claim with a `bearer.token` proof against a store.
 pub struct BearerAuthenticator {
