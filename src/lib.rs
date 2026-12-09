@@ -35,7 +35,7 @@ use codec::digest::sha256;
 use context::Verified;
 use identify::Presented;
 use identify::authorization::bearer_short;
-use identify::evidence::{self, BEARER_TOKEN};
+use identify::evidence::BEARER_TOKEN;
 use xcore::Mechanism;
 
 /// Verifies a `bearer` claim with a `bearer.token` proof against a store.
@@ -74,7 +74,7 @@ impl Authenticator for BearerAuthenticator {
     }
 
     fn verify(&self, presented: &Presented) -> Result<Verified, AuthenticateError> {
-        let token = presented.proof(evidence::BEARER_TOKEN).ok_or_else(|| {
+        let token = presented.proof(BEARER_TOKEN).ok_or_else(|| {
             AuthenticateError::new(format!(
                 "no '{BEARER_TOKEN}' proof was presented with the claim '{}'",
                 presented.value
@@ -118,8 +118,7 @@ mod tests {
     }
 
     fn claim(token: &str) -> Presented {
-        Presented::passed(mechanism::bearer(), bearer_short(token))
-            .with_proof(evidence::BEARER_TOKEN, token)
+        Presented::passed(mechanism::bearer(), bearer_short(token)).with_proof(BEARER_TOKEN, token)
     }
 
     #[test]
@@ -134,8 +133,8 @@ mod tests {
             Verified::Proven
         );
         // A claim under the name the token was issued to reads too.
-        let named = Presented::passed(mechanism::bearer(), "party-x")
-            .with_proof(evidence::BEARER_TOKEN, TOKEN);
+        let named =
+            Presented::passed(mechanism::bearer(), "party-x").with_proof(BEARER_TOKEN, TOKEN);
         assert_eq!(
             verifier
                 .verify(&named)
@@ -171,7 +170,7 @@ mod tests {
     #[test]
     fn a_claim_that_is_not_the_presented_token_is_refused() {
         let crossed = Presented::passed(mechanism::bearer(), bearer_short("zzzz-expired-token"))
-            .with_proof(evidence::BEARER_TOKEN, TOKEN);
+            .with_proof(BEARER_TOKEN, TOKEN);
         let failure = verifier()
             .verify(&crossed)
             .expect_err("the claim should be refused");

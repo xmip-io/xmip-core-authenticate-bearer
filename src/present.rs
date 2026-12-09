@@ -38,7 +38,7 @@ impl Presenter for BearerPresenter {
             return Err(authenticate::present::unpresented(&self.mechanism(), form));
         }
         let token = b64token(identity.held(SecretKind::Password, "bearer")?)?;
-        Ok(Once::saying(Said::from(format!("Bearer {token}"))))
+        Ok(Once::saying(Said::credential("Bearer", token)))
     }
 }
 
@@ -64,6 +64,7 @@ pub fn b64token(token: &str) -> Result<&str, AuthenticateError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::assert_matches;
     use xcore::{Secret, SecretName};
 
     fn token(value: &str) -> Secret {
@@ -103,7 +104,7 @@ mod tests {
                 .expect_err("a token that is no b64token should be refused");
             assert!(!failure.message.contains(refused), "{failure}");
         }
-        assert!(b64token("").is_err());
+        assert_matches!(b64token(""), Err(_));
         let held = token("t");
         let sasl = Form::new(Frame::Sasl, "OAUTHBEARER");
         let refused = BearerPresenter
