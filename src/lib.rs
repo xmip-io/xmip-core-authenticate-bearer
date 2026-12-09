@@ -39,6 +39,7 @@ use identify::evidence::{self, BEARER_TOKEN};
 use xcore::Mechanism;
 
 /// Verifies a `bearer` claim with a `bearer.token` proof against a store.
+#[derive(Debug)]
 pub struct BearerAuthenticator {
     store: SecretStore,
     clock: Clock,
@@ -127,13 +128,20 @@ mod tests {
         let presented = claim(TOKEN);
         assert_eq!(presented.value, "mF_9.B5f…");
         assert_eq!(
-            verifier.verify(&presented).expect("verified"),
+            verifier
+                .verify(&presented)
+                .expect("the claim should be checked"),
             Verified::Proven
         );
         // A claim under the name the token was issued to reads too.
         let named = Presented::passed(mechanism::bearer(), "party-x")
             .with_proof(evidence::BEARER_TOKEN, TOKEN);
-        assert_eq!(verifier.verify(&named).expect("verified"), Verified::Proven);
+        assert_eq!(
+            verifier
+                .verify(&named)
+                .expect("the claim should be checked"),
+            Verified::Proven
+        );
     }
 
     #[test]
@@ -141,7 +149,7 @@ mod tests {
         assert_eq!(
             verifier()
                 .verify(&claim("mF_9.B5f-4.1JqN"))
-                .expect("verified"),
+                .expect("the claim should be checked"),
             Verified::Refused
         );
     }
@@ -150,7 +158,7 @@ mod tests {
     fn an_expired_token_is_refused_saying_when_it_expired() {
         let failure = verifier()
             .verify(&claim("zzzz-expired-token"))
-            .expect_err("refused");
+            .expect_err("the claim should be refused");
         assert_eq!(
             failure.message,
             format!(
@@ -164,7 +172,9 @@ mod tests {
     fn a_claim_that_is_not_the_presented_token_is_refused() {
         let crossed = Presented::passed(mechanism::bearer(), bearer_short("zzzz-expired-token"))
             .with_proof(evidence::BEARER_TOKEN, TOKEN);
-        let failure = verifier().verify(&crossed).expect_err("refused");
+        let failure = verifier()
+            .verify(&crossed)
+            .expect_err("the claim should be refused");
         assert!(
             failure.message.contains("the token presented is another"),
             "{}",
@@ -175,7 +185,9 @@ mod tests {
     #[test]
     fn a_missing_proof_is_refused_by_name() {
         let bare = Presented::passed(mechanism::bearer(), "mF_9.B5f…");
-        let failure = verifier().verify(&bare).expect_err("refused");
+        let failure = verifier()
+            .verify(&bare)
+            .expect_err("the claim should be refused");
         assert!(
             failure.message.contains("'bearer.token' proof"),
             "{}",
@@ -198,8 +210,8 @@ mod tests {
         let presented = claim(TOKEN);
         assert!(!format!("{presented:?}").contains(TOKEN));
 
-        let identity =
-            authenticate(&acceptance, &[&verifier], &Registry, &presented).expect("accepted");
+        let identity = authenticate(&acceptance, &[&verifier], &Registry, &presented)
+            .expect("the gate should accept the token");
         assert_eq!(identity.party_id, Some(PartyId::new(5)));
         assert_eq!(identity.value, "mF_9.B5f…");
 
@@ -209,7 +221,7 @@ mod tests {
             &Registry,
             &claim("unknown-token"),
         )
-        .expect_err("refused");
+        .expect_err("the claim should be refused");
         assert_eq!(
             refusal,
             Refusal::NotProven {
