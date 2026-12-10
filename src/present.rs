@@ -38,7 +38,7 @@ impl Presenter for BearerPresenter {
             return Err(authenticate::present::unpresented(&self.mechanism(), form));
         }
         let token = b64token(identity.held(SecretKind::Password, "bearer")?)?;
-        Ok(Once::saying(Said::from(format!("Bearer {token}"))))
+        Ok(Once::saying(Said::credential("Bearer", token)))
     }
 }
 
@@ -64,11 +64,14 @@ pub fn b64token(token: &str) -> Result<&str, AuthenticateError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::assert_matches;
     use xcore::{Secret, SecretName};
 
     fn token(value: &str) -> Secret {
-        let name = SecretName::new("party-x.token").expect("a name");
-        Secret::new(name, SecretKind::Password, value.as_bytes().to_vec()).expect("a secret")
+        let name =
+            SecretName::new("party-x.token").expect("party-x.token should be a secret's name");
+        Secret::new(name, SecretKind::Password, value.as_bytes().to_vec())
+            .expect("the token should be a password secret")
     }
 
     #[test]
@@ -80,8 +83,11 @@ mod tests {
                 AUTHORIZATION,
                 &Channel::protected(),
             )
-            .expect("said");
-        assert_eq!(said.text().expect("text"), "Bearer ya29.a0-_~+/x==");
+            .expect("the token should be said");
+        assert_eq!(
+            said.text().expect("what bearer says should be text"),
+            "Bearer ya29.a0-_~+/x=="
+        );
         assert!(!format!("{said:?}").contains("ya29"));
     }
 
@@ -95,16 +101,16 @@ mod tests {
                     AUTHORIZATION,
                     &Channel::protected(),
                 )
-                .expect_err("no b64token");
+                .expect_err("a token that is no b64token should be refused");
             assert!(!failure.message.contains(refused), "{failure}");
         }
-        assert!(b64token("").is_err());
+        assert_matches!(b64token(""), Err(_));
         let held = token("t");
         let sasl = Form::new(Frame::Sasl, "OAUTHBEARER");
         let refused = BearerPresenter
             .present(Identity::new("party-x", &held), sasl, &Channel::protected())
             .err()
-            .expect("not presented in SASL");
+            .expect("a bearer token should not be presented in SASL");
         assert!(
             refused.message.contains("is not presented in SASL"),
             "{refused}"
